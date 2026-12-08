@@ -1,0 +1,86 @@
+"""
+Kalkulator Laju Korosi Sederhana (Berbasis Uji Kehilangan Massa / ASTM G1).
+Cocok untuk materi pembelajaran teknik material, kimia, atau korosi.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass
+class CorrosionInput:
+    mass_loss_g: float      # Kehilangan massa (gram)
+    density_g_cm3: float    # Massa jenis logam (g/cm^3)
+    area_cm2: float         # Luas permukaan terekspos (cm^2)
+    exposure_hours: float   # Durasi eksposur (jam)
+
+
+def calculate_corrosion_rate(data: CorrosionInput) -> dict[str, float]:
+    """Menghitung laju korosi dalam mm/year dan mils per year (mpy)."""
+    if data.density_g_cm3 <= 0:
+        raise ValueError("Massa jenis harus lebih besar dari 0.")
+    if data.area_cm2 <= 0:
+        raise ValueError("Luas permukaan harus lebih besar dari 0.")
+    if data.exposure_hours <= 0:
+        raise ValueError("Waktu eksposur harus lebih besar dari 0.")
+    if data.mass_loss_g < 0:
+        raise ValueError("Kehilangan massa tidak boleh negatif.")
+
+    # Konversi gram ke miligram (1 g = 1000 mg)
+    mass_loss_mg = data.mass_loss_g * 1000.0
+
+    # Konstanta ASTM G1:
+    # 87.6 -> mm/year (dengan W dalam mg, rho dalam g/cm^3, A dalam cm^2, t dalam jam)
+    # 3.45e6 -> mpy (mils per year)
+    cr_mm_per_year = (87.6 * mass_loss_mg) / (
+        data.density_g_cm3 * data.area_cm2 * data.exposure_hours
+    )
+    cr_mpy = (3.45e6 * mass_loss_mg) / (
+        data.density_g_cm3 * data.area_cm2 * data.exposure_hours
+    )
+
+    return {
+        "mm_per_year": round(cr_mm_per_year, 4),
+        "mpy": round(cr_mpy, 4),
+    }
+
+
+def classify_corrosion_rate(mm_per_year: float) -> str:
+    """Klasifikasi umum tingkat laju korosi untuk panduan belajar."""
+    if mm_per_year < 0.02:
+        return "Sangat Rendah (Sangat Tahan Korosi)"
+    if mm_per_year < 0.1:
+        return "Rendah (Baik)"
+    if mm_per_year < 0.5:
+        return "Sedang (Perlu Pemantauan / Proteksi)"
+    if mm_per_year < 1.0:
+        return "Tinggi (Kritis untuk Komponen Struktural)"
+    return "Sangat Tinggi (Segera Evaluasi Material / Proteksi)"
+
+
+def run_cli() -> None:
+    print("=== Kalkulator Laju Korosi (Mass Loss) ===")
+    try:
+        mass_loss_g = float(input("Kehilangan massa (gram): "))
+        density_g_cm3 = float(input("Massa jenis material (g/cm^3, misal baja ~7.85): "))
+        area_cm2 = float(input("Luas permukaan terekspos (cm^2): "))
+        exposure_hours = float(input("Waktu eksposur (jam): "))
+
+        sample = CorrosionInput(
+            mass_loss_g=mass_loss_g,
+            density_g_cm3=density_g_cm3,
+            area_cm2=area_cm2,
+            exposure_hours=exposure_hours,
+        )
+        rates = calculate_corrosion_rate(sample)
+        category = classify_corrosion_rate(rates["mm_per_year"])
+
+        print("\n--- Hasil Perhitungan ---")
+        print(f"Laju Korosi : {rates['mm_per_year']} mm/tahun")
+        print(f"Laju Korosi : {rates['mpy']} mpy")
+        print(f"Kategori    : {category}")
+    except ValueError as err:
+        print(f"Error input: {err}")
+
+
+if __name__ == "__main__":
+    run_cli()
